@@ -420,6 +420,15 @@ def main():
             st.info("Demo mode: fake sensors. Add your YoLink credential to the app's secrets to see real ones.")
             data, prog = read_demo(), None
         else:
+            if not reader.public["read_at"] and not reader.progress["error"]:
+                # The app has just started (for example after sleeping): wait for the first reading
+                # instead of drawing an empty page that only fills in on the next visit.
+                with st.spinner("Reading the sensors from YoLink…"):
+                    began = time.time()
+                    while not reader.public["read_at"] and not reader.progress["error"] and time.time() - began < 25:
+                        time.sleep(0.5)
+                if not reader.public["read_at"] and not reader.progress["error"]:
+                    st.info("The first reading is still in progress. This page fills in by itself within a minute; no need to sign in again.")
             data, prog = reader.public, dict(reader.progress)
             if prog["error"]:
                 st.error(f"Could not read YoLink: {prog['error']}")
